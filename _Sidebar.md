@@ -8,16 +8,15 @@
     * └─ [[Git Strategy]]
     * └─ [[Development Environment]]
 
-* 📁 **2. Project Docs**
+* 📁 **2. Docs**
     * └─ [[Requirements]]
     * └─ [[System Architecture]]
     * └─ [[Pipeline Design]]
-    * └─ [[AI Model Selection]]
+    * └─ [[AI Model Research]]
     * └─ [[API Spec]]
     * └─ [[ERD]]
 
-* 📁 **3. AI & Data**
-    * └─ [[Dataset]]
+* 📁 **3. Research**
     * └─ [[Document Types]]
     * └─ [[Layout Analysis]]
     * └─ [[OCR Strategy]]
@@ -29,18 +28,11 @@
     * └─ [[Backend Design]]
     * └─ [[AI Pipeline]]
     * └─ [[Markdown Generator]]
-    * └─ [[Performance Optimization]]
 
-* 📁 **5. Evaluation**
-    * └─ [[Benchmark]]
-    * └─ [[Evaluation Metrics]]
-    * └─ [[Experiment Results]]
-
-* 📁 **6. Log**
+* 📁 **5. Log**
     * └─ [[Meeting Logs]]
     * └─ [[Troubleshooting]]
-    * └─ [[ADR]] (Architecture Decision Record)
+    * └─ [[ADR]]
 
-* 📁 **7. Retrospective**
-    * └─ [[Sprint Retrospective]]
-    * └─ [[Lessons Learned]]
+* 📁 **6. Retrospective**
+    * └─ [[Retrospective]]
