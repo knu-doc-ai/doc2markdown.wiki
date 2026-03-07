@@ -10,8 +10,8 @@
 | Date | 2026-03-07 |
 | Time | 19:00 – 19:50 |
 | Type | Mentor Meeting |
-| Participants | 멘토(LG전자), 권용재, 신재원, 최동원, 김재광 |
-| Location | Online |
+| Participants | 오재덕 멘토(LG전자), 권용재, 신재원, 최동원, 김재광 |
+| Location | Online(Webex) |
 
 ---
 
@@ -169,5 +169,9 @@
 관련 자료
 
 - 프로젝트 제안서
+
+## 👥 회의 사진
+
+<img width="2879" height="1342" alt="26 03 07회의사진" src="https://github.com/user-attachments/assets/74f72bb2-9087-45b7-b491-4124d82de20d" />
 
 </details>
