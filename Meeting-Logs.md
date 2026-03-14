@@ -435,7 +435,7 @@ OCR 관련 AI는 직접 사용하지 않음.
 
 ## 👥 회의 사진
 
-<img width="1919" height="918" alt="image" src="https://github.com/user-attachments/assets/1de7ca6e-c9cd-4324-b3f3-2ec9b320a361" />
+<img width="2879" height="800" alt="image" src="https://github.com/user-attachments/assets/1de7ca6e-c9cd-4324-b3f3-2ec9b320a361" />
 
 
 </details>
