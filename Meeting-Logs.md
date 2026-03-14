@@ -176,7 +176,7 @@
 </details>
 
 <details>
-<summary>📅 2026-03-07 Mentor Meeting Log</summary>
+<summary>📅 2026-03-14 Mentor Meeting Log</summary>
 
 # Meeting Log
 
@@ -187,8 +187,8 @@
 | Date | 2026-03-14 |
 | Time | 19:18 ~ 19:35 |
 | Type | Mentor Meeting |
-| Participants | 멘토(참석자1), 팀원 A(참석자2), 팀원 B(참석자3), 팀원 C(참석자4), 팀원 D(참석자5) |
-| Location | Online |
+| Participants | 오재덕 멘토(LG전자), 권용재, 신재원, 최동언, 김재광 |
+| Location | Online(Webex) |
 
 ---
 
@@ -427,7 +427,7 @@ OCR 관련 AI는 직접 사용하지 않음.
 
 관련 자료
 
-- 멘토가 제공한 **AI 처리 어려운 문서 샘플**
+- 멘토님이 제공한 **AI 처리 어려운 문서 샘플**
 - Docling
 - PaddleOCR
 - YOLOv8
