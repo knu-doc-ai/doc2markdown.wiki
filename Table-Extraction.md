@@ -1,16 +1,16 @@
-# 📊 표 이미지-마크다운 변환 엔진 최적화 기록 (Trial & Error)
+# 표 이미지-마크다운 변환 엔진 최적화 기록 (Trial & Error)
 
 본 프로젝트에서는 이미지 형태의 표 데이터를 마크다운 형식으로 자동 변환하기 위해 총 5가지의 기술적 접근과 실험을 진행했습니다.
 
-## 🛠️ 전체 기술 스택
+## 전체 기술 스택
 
 * **Deep Learning:** PyTorch, Transformers, Llama-3.2-Vision, TATR
-* **OCR Engines:** EasyOCR, PaddleOCR
+* **OCR Engines:** EasyOCR, PaddleOCR, VARCO-VISION
 * **Library:** Docling, OpenCV, Surya (attempted)
 
 ---
 
-## 🔄 단계별 시행착오 및 분석
+## 단계별 시행착오 및 분석
 
 ### **1. Llama-3.2-Vision: Zero-shot OCR**
 
@@ -43,21 +43,22 @@
 
 ### **6. Docling + PaddleOCR: 괜찮았던 것들을 섞어 다시 시도(부분 성공)**
 
-* **접근**: 표 구조 분석에 특화된 Docling과 괜찮은 OCR인 PaddleOCR을 같이 사용함. 라이브러리 충돌을 막기위해 가상환경을 처음부터 꼼꼼히 설계함.
-* **결과**: 일반적인 표 인식은 정확도가 90% 이상 나온다.
-* **문제**: paddleOCR이 중국산이라 한글 인식율이 그렇게 좋지않게 나온다. 좋은 오픈소스 OCR을 찾거나 다른 걸 사용해야 할 듯
+* **접근**: 표 구조 분석에 특화된 Docling과 괜찮은 OCR인 PaddleOCR을 같이 사용함. 라이브러리 충돌을 막기 위해 가상환경을 처음부터 꼼꼼히 설계함.
+* **결과**: 일반적인 표 인식은 정확도가 90% 이상 나옴
+* **문제**: paddleOCR이 중국산이라 한글 인식률이 그렇게 좋지 않게 나온다. 좋은 오픈소스 OCR을 찾거나 다른 걸 사용해야 할 듯하다
 
-### **6. Docling + Kanana-v: 카카오의 비전 모델을 써서 이미지내의 Text를 인식하기**
+### **6. Docling + Kanana-v: 카카오의 비전 모델을 써서 이미지 내의 Text를 인식하기**
 
-* **접근**: PaddleOCR의 한글 인식율이 문제였으니 KAKAO의 Kanana 비전 모델을 사용하여 인식율을 높여보기로하였다.
-* **문제**: Docling으로 셀마다 잘라 이미지를 넘겨주니 아예 글자를 인식하지못하고 '!!!!'만 출력하는 오류를 보임. 모델에 맞게 이미지를 전달하면 해결 가능성 O
+* **접근**: PaddleOCR의 한글 인식률이 문제였으니 KAKAO의 Kanana 비전 모델을 사용하여 인식률을 높임
+* **문제**: Docling으로 셀마다 잘라 이미지를 넘겨주니 아예 글자를 인식하지 못하고 '!!!!'만 출력하는 오류를 보임. 모델에 맞게 이미지를 전달하면 해결 가능성 O
 
 ### **7. Docling + VARCO-VISION-2.0-1.7B-OCR : NC소프트의 한국어, 영어 특화 OCR 모델을 사용하기**
-* 아아... NC소프트 나의 빛, 나의 소금.... 진짜 인식 잘함. 근데 오히려 지금까지 좋았던 Docling이 문제라서 TATR로 변경가능성 높음
+* **접근**: PaddleCOR의 한글 인식률이 문제였으니 한국에서 만든 VARCO-VISION을 사용하여 한글과 영어의 인식률을 높이고자 함.
+* **결과**: VARCO-VISION의 OCR 능력은 지금까지 중 가장 최고였지만 Docling의 표 인식 능력이 좋지 않음을 확인함.
 ---
 ---
 
-## 🎯 핵심 인사이트 (Retrospective)
+## 핵심 인사이트 (Retrospective)
 
 1. **구조와 인식의 분리**: 표 변환은 '구조 분석(Table Structure Recognition)'과 '텍스트 인식(OCR)'이라는 두 가지 과제를 동시에 해결해야 함을 학습.
 2. **한글 OCR의 난이도**: 영문과 달리 한글 및 복잡한 숫자 데이터는 전처리(Adaptive Thresholding, 2x Scaling)만으로는 해결되지 않는 고유의 인식 모델 성능이 중요함.
