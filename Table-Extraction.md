@@ -55,6 +55,10 @@
 ### **7. Docling + VARCO-VISION-2.0-1.7B-OCR : NC소프트의 한국어, 영어 특화 OCR 모델을 사용하기**
 * **접근**: PaddleCOR의 한글 인식률이 문제였으니 한국에서 만든 VARCO-VISION을 사용하여 한글과 영어의 인식률을 높이고자 함.
 * **결과**: VARCO-VISION의 OCR 능력은 지금까지 중 가장 최고였지만 Docling의 표 인식 능력이 좋지 않음을 확인함.
+
+### **8. TATR + VARCO-VISION-2.0-1.7B-OCR : 표 인식 특화 모델 사용하기**
+* **접근**: OCR은 문제없으니 Docling만 TATR로 변경하여 사용해봄.
+* **결과**: TATR의 표 인식 능력은 정말 좋았으며 이 조합으로 확정함
 ---
 ---
 
