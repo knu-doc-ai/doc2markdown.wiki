@@ -28,6 +28,9 @@
     * └─ [[Backend Design]]
     * └─ [[AI Pipeline]]
     * └─ [[Markdown Generator]]
+        * └─ [[Document Assembly]]
+        * └─ [[IR Builder]]
+        * └─ [[Markdown Rendering]]
 
 * 📁 **5. Log**
     * └─ [[Meeting Logs]]
