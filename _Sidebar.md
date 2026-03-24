@@ -25,6 +25,7 @@
 
 * 📁 **4. Implementation**
     * └─ [[Tech Stack]]
+    * └─ [[Frontend Design]]
     * └─ [[Backend Design]]
     * └─ [[AI Pipeline]]
     * └─ [[Markdown Generator]]
