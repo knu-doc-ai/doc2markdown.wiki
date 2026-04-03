@@ -26,6 +26,7 @@
 
 ### 🟢 1) GPT
 <img width="567" height="1067" alt="Image" src="https://github.com/user-attachments/assets/bb1ba03c-363e-44e9-8492-bfda9fb18614" />
+
 > **"핵심 파악 및 시각적 요약의 강자"**
 
 * **오탈자 교정**: '밸섬' -> '뺄셈', '오비플로우' -> '오버플로우' 등 텍스트 노이즈를 완벽하게 문맥에 맞게 보정했습니다.
@@ -34,6 +35,7 @@
 
 ### 🟣 2) Claude
 <img width="631" height="919" alt="Image" src="https://github.com/user-attachments/assets/a91aabe9-ef66-4b90-bede-5442aceb0c16" />
+
 > **"원본 데이터 보존 및 정밀한 마이그레이션"**
 
 * **오탈자 교정**: GPT와 동일하게 문맥을 파악하여 오탈자를 정확히 수정했습니다.
@@ -42,6 +44,7 @@
 
 ### 🔵 3) Gemini
 <img width="546" height="800" alt="Image" src="https://github.com/user-attachments/assets/5f48cda7-c3b8-4f0e-871a-75c399a67509" />
+
 > **"논리적 흐름 기반의 종합 보고서 작성"**
 
 * **오탈자 교정**: 단순 교정을 넘어, 여러 연산 기능을 묶어 "사칙연산: 덧셈, 뺄셈, 곱셈, 나눗셈"으로 정보를 압축하는 능력을 보여주었습니다.
