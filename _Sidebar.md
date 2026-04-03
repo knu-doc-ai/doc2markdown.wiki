@@ -21,6 +21,7 @@
     * └─ [[Layout Analysis]]
     * └─ [[OCR Strategy]]
     * └─ [[Table Extraction]]
+        * └─ [[Markdown Rendering]]
     * └─ [[Image Processing]]
 
 * 📁 **4. Implementation**
