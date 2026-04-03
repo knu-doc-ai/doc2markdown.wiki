@@ -5,7 +5,7 @@
 
 * **테스트 데이터 세트**
 
-  1. `파일 1 (기능 요구사항)`: 텍스트 위주의 표. OCR 변환 과정에서 치명적인 오탈자(예: 밸섬, 오비플로우, 나룻셈) 존재.
+1. `파일 1 (기능 요구사항)`: 텍스트 위주의 표. OCR 변환 과정에서 치명적인 오탈자(예: 밸섬, 오비플로우, 나룻셈) 존재.
 <img width="626" height="597" alt="Image" src="https://github.com/user-attachments/assets/6adf4200-a90a-48dd-96ea-72f334c4cb3d" />
 <img width="868" height="233" alt="Image" src="https://github.com/user-attachments/assets/82e03070-8c3b-4aa3-ba62-923dcdd4bbd7" />
 
