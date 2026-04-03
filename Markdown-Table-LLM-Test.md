@@ -7,12 +7,15 @@
   1. `파일 1 (기능 요구사항)`: 텍스트 위주의 표. OCR 변환 과정에서 치명적인 오탈자(예: 밸섬, 오비플로우, 나룻셈) 존재.
 <img width="626" height="597" alt="Image" src="https://github.com/user-attachments/assets/6adf4200-a90a-48dd-96ea-72f334c4cb3d" />
 <img width="868" height="233" alt="Image" src="https://github.com/user-attachments/assets/82e03070-8c3b-4aa3-ba62-923dcdd4bbd7" />
+
   2. `파일 2 (레이아웃 기준)`: 디바이스별 수치를 담은 단순 구조의 표.
 <img width="781" height="174" alt="Image" src="https://github.com/user-attachments/assets/0686a0d5-a4a5-4b24-8b66-803c5e6493f4" />
 <img width="471" height="103" alt="Image" src="https://github.com/user-attachments/assets/0c4c2090-bd7e-4e9e-9ca4-8850505528a9" />
+
   3. `파일 3 (UI 레이아웃)`: 셀 병합 및 중첩 표(Nested Table)가 포함되어 마크다운 변환 시 구조가 일부 평탄화되거나 깨진 복잡한 표.
 <img width="785" height="416" alt="Image" src="https://github.com/user-attachments/assets/28ecadc8-7608-4608-885a-686f1a740f43" />
 <img width="837" height="139" alt="Image" src="https://github.com/user-attachments/assets/2dbeaee2-6c13-4a6d-9442-def19043b0b5" />
+
 * **비교 대상 모델**: **GPT**, **Claude**, **Gemini**
 
 ---
