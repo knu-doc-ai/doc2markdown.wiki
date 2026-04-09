@@ -3,7 +3,8 @@
 > 본 페이지는 layout / OCR / table extraction 결과를 바탕으로  
 > element를 **읽기 가능한 문서 구조로 조립하는 단계**를 정의한다.  
 > 전체 파이프라인은 [[Pipeline Design]], 레이아웃 분석은 [[Layout Analysis]],  
-> OCR 처리 전략은 [[OCR Strategy]], 표 구조 복원은 [[Table Extraction]]을 참조한다.
+> OCR 처리 전략은 [[OCR Strategy]], 표 구조 복원은 [[Table Extraction]],  
+> 후속 렌더링은 [[Markdown Rendering]]을 참조한다.
 
 ---
 
@@ -18,7 +19,11 @@ Document Assembly의 목표는 element 리스트를 받아 다음을 복원하�
 5. 표 / 그림 / 캡션 / note 연결
 
 이 단계는 아직 Markdown을 생성하지 않는다.  
-출력은 이후 [[IR Builder]]가 사용할 **조립된 문서 구조**다.
+출력은 이후 [[Markdown Rendering]]이 직접 소비할 수 있는  
+**조립된 문서 구조**다.
+
+> 참고: `IR Builder`는 한때 중간 downstream 단계로 검토했지만,
+> 현재는 구현 범위에서 잠시 보류하고 있다.
 
 ---
 
@@ -55,6 +60,11 @@ Document Assembly의 목표는 element 리스트를 받아 다음을 복원하�
 ---
 
 ## 4. 핵심 산출물
+
+현재 기준으로 downstream의 1차 입력 계약은
+`OrderedElements + BlockRelations + AssembledDocument + warnings` 묶음이다.
+즉 별도 IR Builder 단계를 거치지 않고
+Assembly 결과를 바로 렌더러가 소비하는 흐름을 우선한다.
 
 ### 4.1 OrderedElements
 

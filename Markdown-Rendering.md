@@ -1,13 +1,17 @@
 # Markdown Rendering
 
-> 본 페이지는 `DocumentIR`를 최종 Markdown으로 렌더링하는 단계를 정의한다.  
-> 구조 조립은 [[Document Assembly]], 내부 표현 생성은 [[IR Builder]]를 참조한다.
+> 본 페이지는 Assembly가 만든 구조 결과를  
+> 최종 Markdown으로 렌더링하는 단계를 정의한다.  
+> 구조 조립은 [[Document Assembly]]를 참조한다.
+
+> 참고: `IR Builder`는 현재 구현 범위에서 잠시 보류한다.  
+> 따라서 렌더러는 당분간 Assembly 결과를 직접 입력으로 사용한다.
 
 ---
 
 ## 1. 목표
 
-Markdown Rendering의 목표는 `DocumentIR`를 입력으로 받아 다음 조건을 만족하는 Markdown을 생성하는 것이다.
+Markdown Rendering의 목표는 Assembly 결과를 입력으로 받아 다음 조건을 만족하는 Markdown을 생성하는 것이다.
 
 1. Markdown 문법이 안정적일 것
 2. 문서 계층 구조가 보존될 것
@@ -23,7 +27,7 @@ Markdown Rendering의 목표는 `DocumentIR`를 입력으로 받아 다음 조�
 ## 2. 범위
 
 ### 2.1 포함
-- `DocumentIR` 순회
+- `AssemblyResult(stage="validated")` 순회
 - section / paragraph / list / table / figure / note 렌더링
 - simple / complex / extreme table 정책 분기
 - escaping / whitespace normalization
@@ -45,7 +49,7 @@ Markdown Rendering의 목표는 `DocumentIR`를 입력으로 받아 다음 조�
 
 | 입력 | 설명 |
 |---|---|
-| `DocumentIR` | [[IR Builder]]의 출력 |
+| `AssemblyResult(stage="validated")` | [[Document Assembly]]의 출력 |
 | assets metadata | figure / table asset path 등 |
 | rendering config | table policy, note style, blank line normalization 등 |
 
@@ -63,6 +67,9 @@ Markdown Rendering의 목표는 `DocumentIR`를 입력으로 받아 다음 조�
 
 ### 4.1 Structure-preserving
 IR의 구조를 임의로 재해석하지 않는다.
+
+현재는 `document.children`, `document.sections`, `table_refs`, `figure_refs`, `note_refs`
+등 Assembly 구조를 직접 소비하는 것을 기본 전제로 둔다.
 
 ### 4.2 Markdown-first
 가능하면 순수 Markdown으로 출력한다.
