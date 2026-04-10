@@ -56,7 +56,7 @@
 
 ## 3. 오픈소스 언어 모델별 분석 결과
 
-세 모델 모두 오픈소스 모델 특유의 낮은 이해력을 보여줬다.
+llama를 제외한 두 모델은 매우 괜찮은 성능을 보여주었다.
 
 ### 🟢 1) llama3.2-vision
 <img width="759" height="748" alt="Image" src="https://github.com/user-attachments/assets/49d2828f-1c03-446f-844a-dbedc2bacdd2" />
