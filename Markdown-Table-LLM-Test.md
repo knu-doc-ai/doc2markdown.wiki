@@ -60,6 +60,7 @@ llama를 제외한 두 모델은 매우 괜찮은 성능을 보여주었다.
 
 ### 🟢 1) llama3.2-vision
 <img width="759" height="748" alt="Image" src="https://github.com/user-attachments/assets/49d2828f-1c03-446f-844a-dbedc2bacdd2" />
+
 > **"마크다운 의존형 정직한 요약 (비전 모델의 뚜렷한 한계)"**
 
 * **내용 파악의 얕음**: 앞선 GPT, Claude, Gemini가 표 안의 세부 내용을 구체적으로 서술한 것과 달리, Llama는 한국어 마크다운을 영문으로 번역 요약하면서 "8개의 기능 요구사항이 있다", "3개의 디바이스 카테고리가 있다"는 식으로 표의 항목을 단순 '카운트'하는 피상적인 요약에 머물렀습니다. 이로 인해 표 내부의 오탈자(밸섬, 나룻셈)는 아예 언급조차 되지 않았습니다.
@@ -68,6 +69,7 @@ llama를 제외한 두 모델은 매우 괜찮은 성능을 보여주었다.
 
 ### (표 이미지 원본 직접 입력 결과)
 <img width="748" height="1190" alt="Image" src="https://github.com/user-attachments/assets/acd47cb8-cb81-4aba-88e4-a6caac05d555" />
+
 > **"구조적 붕괴와 심각한 텍스트 추출 오류: 시각 정보 처리의 명백한 한계"**
 
 * **극심한 텍스트 중복 및 OCR 오류**:텍스트를 읽어내는 과정에서 심각한 인식 오류와 환각(Hallucination)이 발생했습니다. '0~9 버튼'이나 '4x4 격자' 같은 단어가 여러 열에 걸쳐 아무 의미 없이 반복적으로 등장합니다. 심지어 Column 2와 Column 3에서는 "4x4 겡", "4x4 격"과 같이 글자가 뭉개진 오탈자를 그대로 출력하는 등 기초적인 시각(Vision) 성능의 한계를 드러냈습니다.
@@ -75,6 +77,7 @@ llama를 제외한 두 모델은 매우 괜찮은 성능을 보여주었다.
 
 ### 🟣 2) Qwen 3-VL
 <img width="751" height="1476" alt="Image" src="https://github.com/user-attachments/assets/f170ba59-5e95-4aae-b474-d782641926b5" />
+
 <img width="751" height="1409" alt="Image" src="https://github.com/user-attachments/assets/01fe1160-d2e4-4130-9420-c197e1c10167" />
 
 > **"경량 체급의 한계를 부순 완벽한 구조 해독과 심층 인사이트 도출"**
@@ -85,7 +88,9 @@ llama를 제외한 두 모델은 매우 괜찮은 성능을 보여주었다.
 
 ### 🔵 3) Gemma 4 E4B
 <img width="762" height="1207" alt="Image" src="https://github.com/user-attachments/assets/ca00d1b1-3c99-410f-8613-c3ee56409765" />
+
 <img width="777" height="797" alt="Image" src="https://github.com/user-attachments/assets/01baa8a3-0681-48e2-9503-018f002441b7" />
+
 > **"엣지 환경의 한계를 부순 완벽한 한국어 요약과 정밀한 시각 해독력"**
 
 * **오탈자 교정**: 한국어 마크다운 입력 시, 원본 표의 복잡한 내용과 오탈자(밸섬, 나룻셈)를 단순히 나열하거나 수정하는 것을 넘어, 아예 "사칙연산(덧셈, 뺄셈, 곱셈, 나눗셈)의 기본 동작과 예외 처리"라는 깔끔한 상위 개념으로 묶어버리는 탁월한 요약 능력을 보여주었습니다. 파일별 핵심 내용을 완벽하게 분류했습니다.
