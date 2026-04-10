@@ -17,7 +17,7 @@
 <img width="785" height="416" alt="Image" src="https://github.com/user-attachments/assets/28ecadc8-7608-4608-885a-686f1a740f43" />
 <img width="793" height="135" alt="Image" src="https://github.com/user-attachments/assets/aeed6713-309f-48ce-acf0-e96b825833d9" />
 
-* **비교 대상 모델**: 대형 언어 모델 : **GPT**, **Claude**, **Gemini** | 소형 언어 모델 : **llama3.2-vision**, **Qwen 3.5 9B**, **Gemma 4**
+* **비교 대상 모델**: 대형 언어 모델 : **GPT**, **Claude**, **Gemini** | 소형 언어 모델 : **llama3.2-vision**, **Qwen 3-VL**, **Gemma 4 E4B**
 
 ---
 
