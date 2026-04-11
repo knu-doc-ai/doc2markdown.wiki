@@ -27,7 +27,7 @@
   * 현재 테스트를 윈도우 환경에서 진행하는 중이기에 호환성 문제가 큼
   * 여타 모델들 테스트 후 마땅치 않을 경우 리눅스 환경에서 테스트 진행
 
-### 1. YOLOv8s (DocLayNet)
+### 4. YOLOv8s (DocLayNet)
 * **모델명:** `hantian/yolo-doclaynet`
 * **특징:** hantian 개발자가 DocLayNet으로 학습시켜 전체 공개한 YOLOv8 Small 모델
 * **테스트 결과:**  
@@ -35,7 +35,7 @@
   * 이중 표를 Picture로 인식하는 정도의 문제를 제외하면 사용 가능
   <img width="453" height="257" alt="Image" src="https://github.com/user-attachments/assets/bbeac733-a5f3-442a-8384-aecb0c435088" />
 
-### 1. YOLOv8x (DocLayNet 파인튜닝 버전)
+### 5. YOLOv8x (DocLayNet 파인튜닝 버전)
 * **모델명:** `DILHTWD/documentlayoutsegmentation_YOLOv8_ondoclaynet`
 * **특징:** YOLOv8의 대형 모델, 추가적인 파인 튜닝이 되어있는 파일
 * **테스트 결과:**  
