@@ -30,6 +30,9 @@
     * └─ [[Backend Design]]
     * └─ [[AI Pipeline]]
     * └─ [[Markdown Generator]]
+        * └─ [[Data Ingestion]]
+        * └─ [[Layout Analyzer]]
+        * └─ [[Text Extractor]]
         * └─ [[Document Assembly]]
         * └─ [[Markdown Rendering]]
 
