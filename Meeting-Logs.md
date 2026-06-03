@@ -1014,6 +1014,9 @@ AI
 현재 프로젝트의 작업이 거진 완료되었기에, 오프라인 미팅에서는 현재 AI에 관한 산업과 각자의 미래에 대한 내용등에 대한 질문을 드리는 시간이 되었고 멘토님게서 상세하게 설명해 주셨습니다.
 
 ---
+## 👥 회의 사진
+
+<img width="4000" height="3000" alt="Image" src="https://github.com/user-attachments/assets/b58d7f68-b956-47af-bed7-d5b8ec2c5713" />
 
 </details>
 
