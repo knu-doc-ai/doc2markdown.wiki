@@ -1016,7 +1016,7 @@ AI
 ---
 ## 👥 회의 사진
 
-<img width="4000" height="3000" alt="Image" src="https://github.com/user-attachments/assets/b58d7f68-b956-47af-bed7-d5b8ec2c5713" />
+<img width="2000" height="1500" alt="Image" src="https://github.com/user-attachments/assets/b58d7f68-b956-47af-bed7-d5b8ec2c5713" />
 
 </details>
 
