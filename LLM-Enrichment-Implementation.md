@@ -1,7 +1,7 @@
 # LLM Enrichment Implementation
 
 > 본 페이지는 Assembly IR LLM 보강 단계의 구현 방식을 정리한다.  
-> 모델 선정과 실험 결과는 [[AI Model Research]], 전체 조립 정책은 [[Document Assembly]]를 참조한다.
+> 모델 선정과 실험 결과는 [[LLM Model Research]], 전체 조립 정책은 [[Document Assembly]]를 참조한다.
 
 ---
 
