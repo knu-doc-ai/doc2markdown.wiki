@@ -29,6 +29,7 @@
     * └─ [[Frontend Design]]
     * └─ [[Backend Design]]
     * └─ [[AI Pipeline]]
+        * └─ [[LLM Enrichment Implementation]]
     * └─ [[Markdown Generator]]
         * └─ [[Data Ingestion]]
         * └─ [[Layout Analyzer]]
