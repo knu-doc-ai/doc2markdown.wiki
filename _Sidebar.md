@@ -12,7 +12,7 @@
     * └─ [[Requirements]]
     * └─ [[System Architecture]]
     * └─ [[Pipeline Design]]
-    * └─ [[AI Model Research]]
+    * └─ [[LLM Model Research]]
     * └─ [[API Spec]]
     * └─ [[ERD]]
 
