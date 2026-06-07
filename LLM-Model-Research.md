@@ -1,4 +1,4 @@
-# AI Model Research
+# LLM Model Research
 
 > 본 페이지는 doc2markdown의 로컬 LLM 후처리 모델 선정 기준과 실험 결과를 정리한다.  
 > 실제 구현 방식은 [[LLM Enrichment Implementation]], 표 Markdown 이해도 검증은 [[Markdown Table LLM Test]]를 참조한다.
