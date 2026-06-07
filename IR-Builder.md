@@ -1,13 +1,13 @@
 # Document IR Builder
 
-> 본 페이지는 `AssembledDocument`를 정규화된 `DocumentIR`로 변환하는 단계를 정의한다.  
-> 구조 조립은 [[Document Assembly]], 최종 Markdown 생성은 [[Markdown Rendering]]을 참조한다.
+> 현재 비활성/보류 중인 후속 설계 메모다. 현재 구현에서 `MarkdownRenderer`는 별도 `DocumentIR`를 거치지 않고 `AssemblyResult(stage="validated")`를 직접 소비한다.
+> 현재 구조 조립 계약은 [[Document Assembly]], 최종 Markdown 생성은 [[Markdown Rendering]]을 참조한다.
 
 ---
 
 ## 1. 목표
 
-Document IR Builder의 목표는 조립된 문서 구조를 다음 특성을 갖는 내부 표현으로 고정하는 것이다.
+Document IR Builder의 목표는 향후 조립된 문서 구조를 다음 특성을 갖는 내부 표현으로 고정하는 것이다.
 
 1. 타입이 명확할 것
 2. 렌더러 독립적일 것

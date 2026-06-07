@@ -1,205 +1,206 @@
 # Markdown Rendering
 
-> 본 페이지는 Assembly가 만든 구조 결과를  
-> 최종 Markdown으로 렌더링하는 단계를 정의한다.  
-> 구조 조립은 [[Document Assembly]]를 참조한다.
-
-> 참고: `IR Builder`는 현재 구현 범위에서 잠시 보류한다.  
-> 따라서 렌더러는 당분간 Assembly 결과를 직접 입력으로 사용한다.
+> 현재 구현 기준의 Markdown Rendering 단계 레퍼런스다. 입력 구조는 [[Document Assembly]], 전체 실행 흐름은 [[Markdown Generator]]와 [[Pipeline Design]]을 참조한다.
 
 ---
 
-## 1. 목표
+## 1. 역할
 
-Markdown Rendering의 목표는 Assembly 결과를 입력으로 받아 다음 조건을 만족하는 Markdown을 생성하는 것이다.
+Markdown Rendering은 `AssemblyResult(stage="validated")`를 받아 최종 Markdown 문자열과 render report를 만든다. 이 단계는 reading order, heading level, caption link, table OCR을 다시 판단하지 않는다.
 
-1. Markdown 문법이 안정적일 것
-2. 문서 계층 구조가 보존될 것
-3. 단순 표는 markdown table로 표현할 것
-4. 복잡 표는 의미 손실을 최소화할 것
-5. figure / caption / note가 일관된 방식으로 출력될 것
+현재 공개 진입점은 `src/modules/rendering/service.py`의 `MarkdownRenderer`다.
 
-이 단계는 구조를 다시 추론하지 않는다.  
-구조 해석은 끝났다고 가정하고 **렌더링만 수행**한다.
+| API | 역할 |
+|---|---|
+| `MarkdownRenderer.render(assembly_result)` | 입력 계약을 검증하고 MarkdownRenderResult 생성 |
+| `MarkdownRenderer.save(render_result, output_dir, ...)` | `output.md`와 `render_report.json` 저장 |
 
 ---
 
-## 2. 범위
+## 2. 입력 계약
 
-### 2.1 포함
-- `AssemblyResult(stage="validated")` 순회
-- section / paragraph / list / table / figure / note 렌더링
-- simple / complex / extreme table 정책 분기
-- escaping / whitespace normalization
-- final markdown cleanup
-- asset path 삽입
-
-### 2.2 제외
-- reading order 결정
-- heading level 재판단
-- caption 연결 재판단
-- 표 셀 구조 복원
-- OCR 결과 수정
-
----
-
-## 3. 입력 / 출력
-
-### 3.1 입력
+`render()`는 다음 둘 중 하나만 받는다.
 
 | 입력 | 설명 |
 |---|---|
-| `AssemblyResult(stage="validated")` | [[Document Assembly]]의 출력 |
-| assets metadata | figure / table asset path 등 |
-| rendering config | table policy, note style, blank line normalization 등 |
+| `AssemblyResult` | `metadata.stage == "validated"`여야 함 |
+| serialized dict | `assembly_result.json`처럼 직렬화된 AssemblyResult dict |
 
-### 3.2 출력
+입력 dict는 `modules.assembly.serialization.assembly_result_from_dict()`로 dataclass 구조로 복원된다. stage가 `validated`가 아니면 `ValueError`를 발생시킨다.
 
-| 출력 | 설명 |
+---
+
+## 3. 출력 계약
+
+`render()`의 반환값은 `MarkdownRenderResult`다.
+
+| 필드 | 설명 |
 |---|---|
-| `output.md` | 최종 Markdown 문서 |
-| `assets/` | figure / table asset |
-| `render_report.json` | optional render warnings / stats |
+| `markdown` | 최종 Markdown 본문 문자열 |
+| `warnings` | 렌더링 중 발생한 warning 목록 |
+| `stats` | 입력/출력 block, placeholder, fallback, cleanup 통계 |
 
----
+`save()`는 다음 파일을 저장하고 path dict를 반환한다.
 
-## 4. 렌더링 원칙
-
-### 4.1 Structure-preserving
-IR의 구조를 임의로 재해석하지 않는다.
-
-현재는 `document.children`, `document.sections`, `table_refs`, `figure_refs`, `note_refs`
-등 Assembly 구조를 직접 소비하는 것을 기본 전제로 둔다.
-
-### 4.2 Markdown-first
-가능하면 순수 Markdown으로 출력한다.
-
-### 4.3 Graceful fallback
-Markdown으로 의미 보존이 어려운 경우 reference-style 또는 HTML fallback을 사용한다.
-
-### 4.4 Deterministic rendering
-같은 IR에 대해서는 가능한 한 같은 Markdown을 생성한다.
-
----
-
-## 5. 노드별 렌더링 정책
-
-| IR 타입 | 기본 렌더링 |
+| 파일 | 설명 |
 |---|---|
-| `section` | heading (`#`, `##`, `###`, ...) |
-| `paragraph` | 일반 문단 |
-| `list` | ordered / unordered list |
-| `table` | markdown table / reference-style / HTML fallback |
-| `figure` | image + caption |
-| `note` | blockquote 또는 보조 문단 |
-| `raw_html` | raw HTML 유지 |
+| `output.md` | image path가 저장 위치 기준 상대 경로로 재작성된 Markdown |
+| `render_report.json` | `MarkdownRenderResult` 전체 직렬화 결과 |
 
 ---
 
-## 6. heading 렌더링
+## 4. 렌더링 흐름
 
-| level | 출력 |
+구현 흐름은 다음과 같다.
+
+1. `normalize_render_input()`으로 입력을 `AssemblyResult`로 정규화한다.
+2. `require_validated_assembly()`로 stage 계약을 검증한다.
+3. `build_render_context()`로 caption/note lookup map을 만든다.
+4. `result.document.children`를 순서대로 순회한다.
+5. node 타입별 Markdown block을 만든다.
+6. `finalize_markdown()`으로 줄 끝 공백, 중복 빈 줄, 앞뒤 빈 줄을 정리한다.
+7. `build_markdown_render_stats()`로 통계를 만든다.
+
+렌더러의 기준 sequence는 `document.children`다. `document.sections`만 단독으로 다시 해석하지 않는다.
+
+---
+
+## 5. Node별 출력 정책
+
+| Node | 구현 동작 |
 |---|---|
-| 1 | `#` |
-| 2 | `##` |
-| 3 | `###` |
-| 4 이상 | `####` 이하로 제한 |
+| `SectionNode` | title이 있으면 `#`~`####` heading 출력 후 children 렌더링 |
+| `ParagraphGroup` | `text`를 일반 문단으로 출력 |
+| `ListGroup` | ordered면 `1.`, 아니면 `-` marker 사용 |
+| `TableRef` | markdown 우선, 없으면 crop image, 둘 다 없으면 placeholder |
+| `FigureRef` | `asset_path` 또는 `metadata.crop_path` image 출력, 없으면 placeholder |
+| `NoteRef` | attached note 중복 출력 방지, standalone note는 blockquote 출력 |
 
-규칙:
-- heading 전후에 빈 줄 1개 유지
-- 연속 heading 사이에도 문법적으로 안전한 개행 유지
-- 빈 제목은 렌더링하지 않음
-
----
-
-## 7. paragraph / list 렌더링
-
-### 7.1 Paragraph
-- paragraph 간 빈 줄 1개 유지
-- 문단 내부 강제 개행은 최소화
-- OCR 개행은 이미 정리되었다고 가정
-
-### 7.2 List
-- unordered list: `-`
-- ordered list: `1.`
-- nested list는 공백 들여쓰기로 표현
-- list item 내부 paragraph는 compact하게 유지
+지원하지 않는 node type은 출력하지 않고 `unsupported_node_type` warning을 남긴다.
 
 ---
 
-## 8. figure / note 렌더링 정책
+## 6. Table 정책
 
-### 8.1 Figure
-기본 형식:
+현재 table 렌더링은 복잡도 분류를 하지 않는다. 입력 metadata에 있는 값을 보수적으로 사용한다.
 
-    ![Figure F1](assets/figure_f1.png)
+우선순위:
 
-    *Figure 1. UI 레이아웃 예시*
+1. `table_ref.metadata.markdown`이 있으면 그대로 Markdown table block으로 출력한다.
+2. markdown이 없고 `metadata.crop_path`가 있으면 image fallback을 출력한다.
+3. 둘 다 없으면 `[TABLE PLACEHOLDER: {table_id}]`를 출력한다.
 
-### 8.2 Note
-기본 형식은 아래 중 하나를 사용한다.
+caption과 attached note는 table block 뒤에 붙인다.
 
-- 일반 보조 설명: paragraph
-- 강조성 높은 note: blockquote
-- table note: 표 바로 아래 보조 텍스트
+```markdown
+| A |
+| --- |
+| 1 |
 
-예:
+*Table 1 caption*
 
-    > 주) 모바일 기준 최소 터치 영역은 44px 이상으로 권장한다.
+attached note
+```
 
----
+image fallback 예:
 
-## 9. escaping / formatting 규칙
-
-렌더러는 Markdown 문법 충돌을 막아야 한다.
-
-주요 처리:
-- table cell 내부 `|` escape
-- backtick escape
-- heading text 내 불필요한 prefix 정리
-- 연속 빈 줄 축소
-- trailing whitespace 제거
+```markdown
+![Table p1_table_7](assets/table.png)
+```
 
 ---
 
-## 10. 규칙 테이블 (임시)
+## 7. Figure와 Note 정책
 
-| Rule ID | 카테고리 | 조건 | 액션 | 우선순위 |
-|---|---|---|---|---|
-| `R-MD-01` | Section | `section.level == 1` | `#` heading 렌더링 | High |
-| `R-MD-02` | Section | `section.level >= 2` | 대응하는 `##`, `###`, `####`로 렌더링 | High |
-| `R-MD-03` | Paragraph | `paragraph.text` 존재 | 일반 문단으로 출력 | High |
-| `R-MD-04` | List | `list.ordered == false` | `-` list로 출력 | High |
-| `R-MD-05` | List | `list.ordered == true` | numbered list로 출력 | High |
-| `R-MD-06` | Table | `render_policy == markdown-table` | pipe table 렌더링 | High |
-| `R-MD-07` | Figure | asset path 존재 | 이미지 + caption 출력 | High |
-| `R-MD-08` | Note | table note 존재 | 표 바로 아래 보조 텍스트 출력 | Medium |
-| `R-MD-09` | Format | block 사이 빈 줄이 2개 초과 | 1개로 정규화 | Medium |
-| `R-MD-10` | Escape | table cell에 `|` 포함 | escape 처리 | High |
-| `R-MD-11` | Escape | inline code/backtick 충돌 가능 | 안전한 escape 처리 | Medium |
-| `R-MD-12` | Cleanup | local chunk formatting이 불안정 | optional cleanup 수행 | Low |
+Figure는 `figure_ref.asset_path`를 우선 사용하고, 없으면 `figure_ref.metadata.crop_path`를 사용한다. 둘 다 없으면 placeholder를 출력한다.
+
+caption은 `caption_id`로 `ordered_elements`에서 찾아 한 줄 italic text로 출력한다.
+
+attached note는 `note_ids`와 `target_id` map을 합쳐 중복 없이 출력한다. 이미 table/figure 아래에서 출력된 note는 root `NoteRef` 위치에서 다시 출력하지 않는다.
+
+standalone note는 blockquote로 출력한다.
+
+```markdown
+> 주) 모바일 기준 최소 터치 영역은 44px 이상으로 권장한다.
+```
 
 ---
 
-## 11. 렌더링 설정 예시
+## 8. 텍스트와 공백 정리
 
-    {
-      "table_complex_policy": "reference-style",
-      "note_style": "blockquote",
-      "max_heading_level": 4,
-      "normalize_blank_lines": true
-    }
+렌더링 텍스트 처리는 `src/modules/rendering/markdown/text.py`와 `cleanup.py`에 있다.
+
+- heading/caption은 single-line text로 정리한다.
+- paragraph/list body는 block syntax 오인을 줄이기 위해 앞쪽 `#`, `>`, thematic break 유사 문자열을 escape한다.
+- heading level은 1~4 범위로 제한한다.
+- list indent는 `ListGroupItem.metadata.indent_level`을 사용한다.
+- 최종 Markdown은 CRLF를 LF로 통일하고 trailing whitespace와 중복 빈 줄을 제거한다.
+
+현재 renderer는 table cell 내부 `|`를 재가공하지 않는다. table markdown은 table extraction 결과를 신뢰해 그대로 출력한다.
 
 ---
 
-## 12. 품질 평가 포인트 (임시)
+## 9. Asset path 저장 정책
 
-| 항목 | 설명 |
+렌더링 중에는 path separator만 `/`로 정규화한다. 저장 단계에서는 `rewrite_image_paths_for_output()`이 image path를 `output.md` 위치 기준 상대 경로로 다시 쓴다.
+
+절대 경로, workspace 상대 경로, `src/` 상대 경로를 모두 고려한다. URL 형태의 image path는 그대로 둔다.
+
+---
+
+## 10. Warning과 Stats
+
+대표 render warning:
+
+| 코드 | 의미 |
 |---|---|
-| Markdown Validity | 문법적으로 안전한 Markdown인가 |
-| Rendering Fidelity | 구조와 의미가 유지되는가 |
-| Table Policy Accuracy | simple / complex / extreme table이 올바른 정책으로 렌더링되는가 |
-| Figure / Note Placement | figure와 note의 위치가 적절한가 |
-| Determinism | 같은 IR에 대해 동일한 출력이 나오는가 |
+| `unsupported_node_type` | 지원하지 않는 node type |
+| `empty_heading` | section title이 비어 heading 생략 |
+| `empty_paragraph` | paragraph text가 비어 출력 생략 |
+| `empty_list_item` | list item text가 비어 출력 생략 |
+| `empty_note` | note text가 비어 출력 생략 |
+| `table_crop_fallback` | table markdown이 없어 crop image 출력 |
+| `table_placeholder` | table markdown/crop 모두 없어 placeholder 출력 |
+| `figure_placeholder` | figure asset/crop 모두 없어 placeholder 출력 |
+
+`RenderStats.metadata.render_report`에는 cleanup 통계, placeholder 수, table fallback 수, warning code count가 포함된다.
 
 ---
+
+## 11. 현재 구현 밖
+
+- 독립 `DocumentIR`를 입력으로 받지 않는다. 렌더러는 `AssemblyResult`를 직접 소비한다.
+- HTML fallback은 현재 활성 구현이 아니다.
+- simple/complex/extreme table 정책 분기는 현재 활성 구현이 아니다.
+- table cell escape와 table markdown 재정렬은 현재 렌더러 책임이 아니다.
+- OCR 텍스트 보정은 rendering 단계가 아니라 Assembly enrichment 또는 upstream 단계의 책임이다.
+
+---
+
+## 12. 파이프라인 연동
+
+`DocumentToMarkdownPipeline.run()`은 assembly 이후 다음을 실행한다.
+
+```python
+markdown_result = self.renderer.render(result["assembly_result"])
+saved_paths = self.renderer.save(markdown_result, output_dir=output_dir)
+```
+
+최종 `pipeline_result.json`에는 serialized `markdown_result`와 `saved_paths`가 포함된다.
+
+---
+
+## 13. 테스트 기준
+
+주요 회귀 테스트는 `tests/test_markdown_rendering.py`에 있다.
+
+검증 항목:
+
+- body text leading Markdown syntax escape
+- non-validated stage 거부
+- serialized AssemblyResult dict 입력 허용
+- static `MarkdownRenderer.render()` 호출 계약
+- table caption/note 중복 방지
+- table crop fallback과 placeholder warning
+- figure placeholder warning
+- 저장 시 image path 상대 경로 재작성

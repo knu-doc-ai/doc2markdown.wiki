@@ -7,14 +7,16 @@
 
 ## 1. 역할
 
-LLM Enrichment는 Markdown 렌더링 직전의 보조 후처리 단계다. 전체 문서를 LLM에게 다시 쓰게 하지 않고, Assembly가 만든 구조 중 애매한 부분만 제한적으로 보정한다.
+LLM Enrichment는 `AssemblyPipeline` 안에서 실행되는 선택적 보강 단계다. 전체 문서나 최종 Markdown을 LLM에게 다시 쓰게 하지 않고, Assembly 중간 결과의 애매한 부분만 제한적으로 보정한다.
 
 현재 보강은 두 단계로 나뉜다.
 
-| 단계       | 실행 위치                             | 목적                              |
-|----------|-----------------------------------|---------------------------------|
-| semantic | 구조 조립 전 후보 block 기준               | 제목, 본문, 캡션, note 후보 재분류         |
-| content  | 구조 조립 후 section/paragraph/list 기준 | 한국어 띄어쓰기와 영어 줄바꿈 hyphenation 보정 |
+| 단계 | 실행 위치 | 목적 |
+|---|---|---|
+| semantic | `NormalizeFilter` 이후, `StructureAssembler` 이전 | 제목, 본문, 캡션, note 후보 재분류 |
+| content | `StructureAssembler` 이후, `AssemblyValidator` 이전 | 한국어 띄어쓰기와 영어 줄바꿈 hyphenation 보정 |
+
+공식 Assembly stage는 `adapter_seed`, `normalized`, `structure_assembled`, `validated` 네 가지다. `semantic_enriched`와 `content_enriched`는 `build_from_outputs_with_trace()`의 trace key이며 `AssemblyStage` literal 값은 아니다.
 
 ---
 

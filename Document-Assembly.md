@@ -1,234 +1,224 @@
 # Document Assembly
 
-> 본 페이지는 layout / OCR / table extraction 결과를 바탕으로  
-> element를 **읽기 가능한 문서 구조로 조립하는 단계**를 정의한다.  
-> 전체 파이프라인은 [[Pipeline Design]], 레이아웃 분석은 [[Layout Analysis]],  
-> OCR 처리 전략은 [[OCR Strategy]], 표 구조 복원은 [[Table Extraction]],  
-> 후속 렌더링은 [[Markdown Rendering]]을 참조한다.
+> 현재 구현 기준의 Assembly 단계 레퍼런스다. 전체 실행 흐름은 [[Pipeline Design]], 최종 Markdown 출력은 [[Markdown Rendering]], 선택적 LLM 보강은 [[LLM Enrichment Implementation]]을 참조한다.
 
 ---
 
-## 1. 목표
+## 1. 역할
 
-Document Assembly의 목표는 element 리스트를 받아 다음을 복원하는 것이다.
+Document Assembly는 layout/text/table 결과를 받아 렌더러가 바로 소비할 수 있는 `AssemblyResult`를 만든다. 이 단계는 Markdown을 생성하지 않고, 문서 구조와 참조 관계를 확정한다.
 
-1. 읽기 순서 (Reading Order)
-2. 블록 간 관계 (next / child / caption / note)
-3. 섹션 구조
-4. 문단 / 리스트 구조
-5. 표 / 그림 / 캡션 / note 연결
+현재 공개 진입점은 `src/modules/assembly/service.py`의 `DocumentAssembler`다.
 
-이 단계는 아직 Markdown을 생성하지 않는다.  
-출력은 이후 [[Markdown Rendering]]이 직접 소비할 수 있는  
-**조립된 문서 구조**다.
-
-> 참고: `IR Builder`는 한때 중간 downstream 단계로 검토했지만,
-> 현재는 구현 범위에서 잠시 보류하고 있다.
-
----
-
-## 2. 범위
-
-- 반복 header/footer 필터링
-- page / column 기준 reading order 결정
-- heading 후보 판정 및 section 조립
-- paragraph merge / split
-- list item / nested list 관계 조립
-- table / figure와 caption / note 연결
-- orphan block 및 low-confidence region 식별
-
-## 3. 입력 / 출력
-
-### 3.1 입력
-
-| 입력 | 설명 |
+| API | 역할 |
 |---|---|
-| elements | [[Layout Analysis]]와 [[OCR Strategy]]를 거친 element 리스트 |
-| table results | [[Table Extraction]]의 table IR 및 metadata |
-| page statistics | line height, body font size, page width 등 |
-| optional config | document-type profile, threshold profile 등 |
-
-### 3.2 출력
-
-| 출력 | 설명 |
-|---|---|
-| `OrderedElements` | reading order가 부여된 element 목록 |
-| `BlockRelations` | block 간 관계 정보 |
-| `AssembledDocument` | section / paragraph / list / object 기준 조립 결과 |
-| `warnings` | orphan, low-confidence, conflict 정보 |
+| `build(raw)` | raw payload를 `validated` AssemblyResult로 조립 |
+| `build_from_outputs(layout_output, table_output)` | layout/table 결과를 병합해 최종 AssemblyResult 생성 |
+| `build_from_outputs_with_trace(...)` | 최종 결과와 중간 stage trace를 함께 반환 |
+| `build_seed(...)` | raw 입력을 `adapter_seed`로 정규화 |
+| `build_normalized(...)` | `adapter_seed`를 `normalized`로 변환 |
+| `build_structure(...)` | `normalized`를 `structure_assembled`로 변환 |
+| `validate(...)` | `structure_assembled`를 `validated`로 마감 |
 
 ---
 
-## 4. 핵심 산출물
+## 2. 입력과 출력
 
-현재 기준으로 downstream의 1차 입력 계약은
-`OrderedElements + BlockRelations + AssembledDocument + warnings` 묶음이다.
-즉 별도 IR Builder 단계를 거치지 않고
-Assembly 결과를 바로 렌더러가 소비하는 흐름을 우선한다.
+### 2.1 입력
 
-### 4.1 OrderedElements
+실제 파이프라인에서는 `DocumentToMarkdownPipeline.run_until_assembly()`가 다음 두 값을 전달한다.
 
-    [
-      {
-        "id": "b12",
-        "page": 1,
-        "column_id": 0,
-        "reading_order": 12
-      }
-    ]
-
-### 4.2 BlockRelations
-
-    [
-      {"type": "next", "src": "b12", "dst": "b13"},
-      {"type": "child_of", "src": "p2", "dst": "sec_1"},
-      {"type": "caption_of", "src": "c1", "dst": "t1"},
-      {"type": "note_of", "src": "n1", "dst": "t1"}
-    ]
-
-### 4.3 AssembledDocument
-
-    {
-      "sections": [
-        {
-          "id": "sec_1",
-          "heading_block_id": "h1",
-          "level": 2,
-          "children": [
-            {"type": "paragraph_group", "block_ids": ["b4", "b5"]},
-            {"type": "table_ref", "table_id": "t1", "caption_id": "c1", "note_ids": ["n1"]},
-            {"type": "paragraph_group", "block_ids": ["b8"]}
-          ]
-        }
-      ]
-    }
-
----
-
-## 5. 내부 컴포넌트
-
-| 컴포넌트 | 역할 |
-|---|---|
-| `ReadingOrderResolver` | page / column / line 기준 reading order 결정 |
-| `StructureAssembler` | paragraph / list / section / object 관계 조립 |
-| `CaptionLinker` | table / figure와 caption / note 연결 |
-| `AssemblyValidator` | orphan / conflict / low-confidence 영역 검출 |
-
-_구현체에서는 `CaptionLinker`를 `StructureAssembler`에 포함시킬수도 있다._
-
----
-
-## 6. 처리 절차
-
-### Step 1. Normalize / Filter
-- 빈 text 제거
-- 중복 공백 정리
-- 반복 header/footer 후보 태깅
-- 신뢰도 낮은 noise 제거
-
-### Step 2. Reading Order Resolution
-- 페이지 단위 분리
-- 컬럼 수 추정
-- column 내 top-down 정렬
-- same-line block은 left-to-right 정렬
-
-### Step 3. Structural Relation Assembly
-- heading 후보 결정
-- heading level 추정
-- paragraph merge / split
-- list item / nested list 판정
-- caption / note 연결
-
-### Step 4. Section Assembly
-- heading 기준 section tree 조립
-- text / table / figure / note를 적절한 section에 귀속
-- orphan block 정리
-
-### Step 5. Validation
-- body 없는 heading
-- caption 없는 table / figure
-- section 밖 block
-- 다중 parent 후보 충돌
-- low-confidence chunk 표시
-
-## 7. 설계 원칙
-
-### 7.1 규칙 우선
-기본 조립은 규칙 기반으로 수행한다.
-
-### 7.2 보수적 병합
-잘못 합치는 것보다 덜 합치는 편을 우선한다.
-
-### 7.3 상대값 기반 threshold
-고정 픽셀 값 대신 문서 통계 기반 임계값을 사용한다.
-
-예:
-- `same_line_threshold = 0.4 * median_line_height`
-- `para_merge_threshold = 0.8 * median_line_height`
-- `new_para_threshold = 1.5 * median_line_height`
-
-## 8. 초기 임계값 (임시)
-
-| 설정 키 | 기본값 | 설명 |
+| 입력 | 생성 위치 | 설명 |
 |---|---|---|
-| `TOP_ZONE_RATIO` | `0.10` | header 탐지 상단 영역 |
-| `BOTTOM_ZONE_RATIO` | `0.10` | footer 탐지 하단 영역 |
-| `SAME_LINE_RATIO` | `0.40 * median_line_height` | 같은 line band 판정 |
-| `PARA_MERGE_RATIO` | `0.80 * median_line_height` | 같은 문단 병합 기준 |
-| `NEW_PARA_RATIO` | `1.50 * median_line_height` | 새 문단 분리 기준 |
-| `HEADING_FONT_RATIO` | `1.20 * body_font_size` | heading 후보 크기 |
-| `CAPTION_DIST_RATIO` | `1.00 * median_line_height` | caption 근접 기준 |
-| `COLUMN_GAP_RATIO` | `0.08 * page_width` | 컬럼 분리 최소 gap |
-| `LOW_CONF_THRESHOLD` | `0.50` | 저신뢰 기준 |
+| `layout_output` | text extraction 이후 `metadata.json` payload | page, element, bbox, text, confidence, crop path 등 |
+| `table_output` | table extraction 이후 `table_results.json` payload | table id, page, bbox, crop path, markdown, extraction error 등 |
 
-> 세부 profile은 [[Document Types]]에 따라 분리할 수 있다.
+`DocumentAssembler.build_from_outputs()`는 이 둘을 `modules.assembly.adapters.from_outputs()`로 넘겨 `adapter_seed`를 만든다.
 
----
+### 2.2 출력
 
-## 9. 규칙 테이블 (임시)
+최종 출력은 `AssemblyResult(metadata.stage="validated")`다. 파이프라인은 이를 UTF-8 JSON으로 `assembly_result.json`에 저장한다.
 
-| Rule ID | 카테고리 | 조건 | 액션 | 우선순위 |
-|---|---|---|---|---|
-| `R-ASM-01` | Filter | 상단 영역에 위치하고 여러 페이지에서 유사 텍스트 반복 | `page_header`로 태깅 후 본문 조립에서 제외 | High |
-| `R-ASM-02` | Filter | 하단 영역에 위치하고 페이지 번호/반복 문자열 패턴 | `page_footer`로 태깅 후 본문 조립에서 제외 | High |
-| `R-ASM-03` | Filter | `confidence < LOW_CONF_THRESHOLD` 이고 text 길이 매우 짧음 | noise 후보로 표시 | Medium |
-| `R-ASM-04` | Order | `center_x`가 2개 이상 뚜렷한 cluster 형성 | multi-column mode 활성화 | High |
-| `R-ASM-05` | Order | 같은 `column_id` 내부 | `y1` 오름차순 정렬 | High |
-| `R-ASM-06` | Order | `abs(center_y(A)-center_y(B)) <= SAME_LINE_RATIO` | 같은 line band로 간주 후 `x1` 기준 정렬 | High |
-| `R-ASM-07` | Structure | `label == section_header` 또는 큰 글씨 + 짧은 줄 수 | heading 후보 지정 | High |
-| `R-ASM-08` | Structure | heading text가 `1.`, `1.1`, `가.`, `①` 등 패턴 포함 | heading level 추정 | High |
-| `R-ASM-09` | Structure | 같은 column + 작은 gap + 유사 indent + 미완결 문장 | 같은 paragraph로 merge | High |
-| `R-ASM-10` | Structure | gap 큼 또는 indent 변화 또는 bullet 시작 | 새 paragraph 시작 | High |
-| `R-ASM-11` | Structure | `-`, `•`, `*`, `1.`, `(1)` 등 marker로 시작 | list item 후보 지정 | High |
-| `R-ASM-12` | Structure | 연속 list item의 indent 증가 | nested list 관계 생성 | Medium |
-| `R-ASM-13` | Structure | 짧은 text block이 `표`, `Table` 패턴 포함 + table과 근접 | table caption 연결 | High |
-| `R-ASM-14` | Structure | 짧은 text block이 `그림`, `Figure` 패턴 포함 + figure와 근접 | figure caption 연결 | High |
-| `R-ASM-15` | Structure | `주)`, `※`, `단위:` 패턴 + table 하단 근접 | table note 연결 | Medium |
-| `R-ASM-16` | Fallback | 관계 score가 근소하거나 규칙 충돌 | local chunk만 LLM에 질의 | Medium |
-| `R-ASM-17` | Validate | caption 없는 table / figure 존재 | orphan object로 유지 후 warning 기록 | Medium |
-| `R-ASM-18` | Validate | heading 뒤 body 없음 | empty section warning 기록 | Medium |
-
----
-
-## 10. LLM 사용 정책 (임시)
-
-LLM은 조립 전체를 대체하지 않는다.
-
-### 사용 후보
-- caption 후보가 둘 이상일 때 관계 재판단
-- complex table 주변 note / caption 관계 해석
-- 규칙 충돌이 발생한 local chunk 재판단
-
----
-
-## 11. 품질 평가 포인트 (임시)
-
-| 항목 | 설명 |
+| 필드 | 설명 |
 |---|---|
-| Reading Order Accuracy | 실제 읽기 순서와 일치하는가 |
-| Section Accuracy | heading과 body 귀속이 맞는가 |
-| Paragraph Merge Precision | 문단이 과도하게 합쳐지지 않았는가 |
-| Caption Attachment Accuracy | caption / note 연결이 맞는가 |
-| Orphan Rate | orphan block이 과도하게 남지 않는가 |
+| `ordered_elements` | upstream 순서를 보존한 표준 block 목록 |
+| `block_relations` | `next`, `child_of`, `caption_of`, `note_of` edge 목록 |
+| `document.children` | 렌더러가 순회하는 canonical root sequence |
+| `document.sections` | heading 기반 section index이자 legacy view |
+| `document.table_refs` | table markdown/crop/caption/note metadata 참조 |
+| `document.figure_refs` | figure asset/caption metadata 참조 |
+| `document.note_refs` | standalone 또는 attached note 참조 |
+| `page_stats` | page width/height, median line height, body font size, column count |
+| `warnings` | adapter/structure/validation/enrichment warning 목록 |
+| `metadata` | stage, adapter, source, 단계별 details |
+
+`document.children`가 Markdown Rendering의 기준 순서다. `document.sections`는 heading 탐색과 호환성 목적의 view로 유지한다.
 
 ---
+
+## 3. Stage 계약
+
+공식 `AssemblyStage`는 `src/modules/assembly/types.py`에 정의된 네 단계다.
+
+| Stage | 담당 구현 | 핵심 작업 |
+|---|---|---|
+| `adapter_seed` | `adapters.layout`, `adapters.table`, `adapters.merge` | 외부 payload를 내부 dataclass로 정규화 |
+| `normalized` | `NormalizeFilter` | text, margin, noise, page stats, ref 좌표 동기화 |
+| `structure_assembled` | `StructureAssembler` | reading order, section, paragraph, list, object attachment 조립 |
+| `validated` | `AssemblyValidator` | relation, caption/note link, geometry, low-confidence 검증 |
+
+`AssemblyPipeline` trace에는 선택적으로 `semantic_enriched`, `content_enriched` key가 추가될 수 있다. 이 둘은 trace key이며 공식 `AssemblyStage` 값이 아니다. Enricher가 적용되어도 `AssemblyResult.metadata.stage`는 다음 공식 stage 계약을 유지한다.
+
+---
+
+## 4. 처리 흐름
+
+### 4.1 Adapter seed
+
+`from_layout_output()`은 layout/text payload를 `AssemblyElement`로 변환한다.
+
+- 숫자 upstream id는 `p{page}_{kind}_{id}` 형식으로 안정화한다.
+- page/id가 없으면 fallback id/page를 만들고 warning을 남긴다.
+- layout element 중 `table`, `figure`, `note`는 각각 `TableRef`, `FigureRef`, `NoteRef`도 함께 만든다.
+- 첫 heading 또는 첫 text block을 `document.title_candidate`로 기록한다.
+
+`from_table_output()`은 table extraction 결과를 `TableRef`로 변환한다.
+
+- markdown 문자열만 들어와도 table entry로 받아들인다.
+- `metadata.markdown`과 `metadata.content_format="markdown"`을 보존한다.
+- page/id가 없으면 fallback 값을 만들고 warning을 남긴다.
+
+`from_outputs()`는 layout ref와 table extraction ref를 병합한다. table 연결 전략은 다음 순서로 시도한다.
+
+1. `table_id`
+2. `source_block_ids`
+3. `crop_path` 또는 image path
+4. 같은 page의 bbox IoU
+5. 같은 page 단일 후보
+6. document order fallback
+
+병합된 table ref는 layout geometry를 유지하면서 table markdown, crop path, extraction metadata를 더한다.
+
+### 4.2 NormalizeFilter
+
+`NormalizeFilter.apply()`는 `adapter_seed`만 받는다.
+
+- 텍스트 공백을 정규화한다.
+- 반복 margin/header/footer 후보와 explicit margin role을 reading order에서 제외한다.
+- `noise`, empty text, 짧은 low-confidence block을 필터링한다.
+- page dimension과 page stats를 보정한다.
+- table/figure/note ref의 page/bbox를 남은 element 기준으로 동기화한다.
+- `document.metadata.normalize_filter`와 `metadata.details.normalize_filter`에 요약을 남긴다.
+
+### 4.3 Semantic enrichment
+
+`LLM_ENRICHMENT_MODE`가 `semantic` 또는 `all`이면 `SemanticEnricher`가 `normalized` 결과에 적용된다.
+
+- text block의 heading/caption/note 후보를 제한적으로 재분류한다.
+- caption-object link 후보를 보정한다.
+- 알 수 없는 block id나 잘못된 target은 warning으로 남기고 무시한다.
+- 적용 결과는 trace의 `semantic_enriched`에만 기록된다.
+
+자세한 설정과 보존 정책은 [[LLM Enrichment Implementation]]을 참조한다.
+
+### 4.4 StructureAssembler
+
+`StructureAssembler.apply()`는 `normalized` 결과를 받아 문서 구조를 만든다.
+
+- `reading_order.ensure_reading_order()`로 upstream reading order를 우선 보존한다.
+- `next` relation을 생성한다.
+- caption/note attachment를 table/figure ref에 반영한다.
+- heading은 `SectionNode`로 만들고 section stack에 따라 tree를 구성한다.
+- 연속 text block은 `ParagraphGroup`으로 묶는다.
+- list item은 `ListGroup`으로 묶고 indent metadata를 보존한다.
+- table/figure/note는 ref node로 `document.children`에 배치한다.
+- 구조에 귀속되지 않은 table/figure ref는 root children에 보존한다.
+
+### 4.5 Content enrichment
+
+`LLM_ENRICHMENT_MODE`가 `content` 또는 `all`이면 `ContentEnricher`가 `structure_assembled` 결과에 적용된다.
+
+- section title, paragraph, list item 텍스트를 후보로 삼는다.
+- 한국어 띄어쓰기와 영어 hyphenation repair를 시도한다.
+- 공백을 제외한 문자 signature가 바뀌는 repair는 폐기한다.
+- 적용 결과는 trace의 `content_enriched`에만 기록된다.
+
+### 4.6 AssemblyValidator
+
+`AssemblyValidator.apply()`는 `structure_assembled` 결과를 최종 검증한다.
+
+검증 항목:
+
+- `next` relation 순서 일관성
+- `child_of` relation 귀속 여부
+- caption/note link 대상 유효성
+- object ref와 layout element 연결 여부
+- empty section
+- bbox 누락
+- low-confidence chunk
+
+검증 결과는 기존 warnings와 병합되며, `document.metadata.validation`과 `metadata.details.validation`에 요약된다.
+
+---
+
+## 5. Warning 코드
+
+대표 warning 코드는 다음과 같다.
+
+| 코드 | 의미 |
+|---|---|
+| `layout_missing_id` | layout element id가 없어 fallback id 생성 |
+| `layout_missing_page` | layout element page가 없어 page 1 가정 |
+| `table_missing_id` | table result id가 없어 fallback id 생성 |
+| `table_missing_page` | table result page가 없어 page 1 가정 |
+| `orphan_caption` | object에 연결되지 않은 caption |
+| `orphan_note` | object에 연결되지 않은 note |
+| `orphan_table` | caption 없이 남은 table ref |
+| `orphan_figure` | caption 없이 남은 figure ref |
+| `empty_section` | heading 뒤 body가 없는 section |
+| `relation_conflict` | relation 간 충돌 |
+| `structure_orphan_block` | 구조 tree에 귀속되지 못한 block |
+| `missing_geometry` | bbox 등 geometry 정보 누락 |
+| `low_confidence_chunk` | 필터링 후에도 남은 저신뢰 block |
+| `llm_*` | LLM enrichment 실패 또는 보존 검증 실패 |
+
+---
+
+## 6. 파이프라인 산출물
+
+`DocumentToMarkdownPipeline.run_until_assembly()`는 Assembly까지 실행하고 다음 파일을 저장한다.
+
+| 파일 | 내용 |
+|---|---|
+| `metadata.json` | text extraction 이후 layout/text payload |
+| `table_results.json` | table crop별 markdown 또는 extraction error |
+| `assembly_result.json` | serialized `AssemblyResult(stage="validated")` |
+
+`LLM_ENRICHMENT_MODE`가 `baseline`이 아니면 출력 경로는 `data/output/{file_stem}/llm_enrichment/{mode}/` 아래로 분리된다.
+
+---
+
+## 7. 현재 구현 밖
+
+- 독립 `DocumentIR` Builder는 현재 활성 파이프라인에 없다. 관련 설계 메모는 [[IR Builder]]를 참조한다.
+- Assembly는 Markdown escaping, image path rewrite, placeholder 출력 정책을 처리하지 않는다. 이 책임은 [[Markdown Rendering]]에 있다.
+- Assembly는 table cell 구조를 재복원하지 않는다. table markdown 생성은 [[Table Extraction]] 단계의 책임이다.
+
+---
+
+## 8. 테스트 기준
+
+주요 회귀 테스트는 다음 파일에 있다.
+
+| 테스트 | 확인 내용 |
+|---|---|
+| `tests/test_assembly_adapters.py` | layout/table adapter fallback, markdown table seed, column/order hint |
+| `tests/test_assembly_pipeline.py` | service contract, output merge, enrichment trace 순서, stage guard |
+| `tests/test_assembly_structure.py` | upstream reading order 보존 |
+| `tests/test_markdown_rendering.py` | renderer 입력 계약과 assembly 결과 소비 |
+
+권장 확인 명령:
+
+```powershell
+python -m unittest tests.test_assembly_adapters tests.test_assembly_pipeline tests.test_assembly_structure tests.test_markdown_rendering
+```
